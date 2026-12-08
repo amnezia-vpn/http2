@@ -1475,9 +1475,9 @@ var (
 // outgoing request bodies to read/write to/from.
 //
 // It returns max(1, min(peer's advertised max frame size,
-// Request.ContentLength+1, 512KB)).
+// Request.ContentLength+1, 16KB)).
 func (cs *clientStream) frameScratchBufferLen(maxFrameSize int) int {
-	const max = 512 << 10
+	const max = 16 << 10
 	n := int64(maxFrameSize)
 	if n > max {
 		n = max
@@ -1492,7 +1492,7 @@ func (cs *clientStream) frameScratchBufferLen(maxFrameSize int) int {
 	if n < 1 {
 		return 1
 	}
-	return int(n) // doesn't truncate; max is 512K
+	return int(n) // doesn't truncate; max is 16K
 }
 
 // Seven bufPools manage different frame sizes. This helps to avoid scenarios where long-running
@@ -1500,9 +1500,6 @@ func (cs *clientStream) frameScratchBufferLen(maxFrameSize int) int {
 // requests needing big buffers. The size ranges are as follows:
 // {0 KB, 16 KB], {16 KB, 32 KB], {32 KB, 64 KB], {64 KB, 128 KB], {128 KB, 256 KB],
 // {256 KB, 512 KB], {512 KB, infinity}
-// In practice, the maximum scratch buffer size should not exceed 512 KB due to
-// frameScratchBufferLen(maxFrameSize), thus the "infinity pool" should never be used.
-// It exists mainly as a safety measure, for potential future increases in max buffer size.
 var bufPools [7]sync.Pool // of *[]byte
 func bufPoolIndex(size int) int {
 	if size <= 16384 {
