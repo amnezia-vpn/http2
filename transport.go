@@ -1475,9 +1475,11 @@ var (
 // outgoing request bodies to read/write to/from.
 //
 // It returns max(1, min(peer's advertised max frame size,
-// Request.ContentLength+1, 16KB)).
+// Request.ContentLength+1, 8KB)).
 func (cs *clientStream) frameScratchBufferLen(maxFrameSize int) int {
-	const max = 16 << 10
+	// Match Xray's 8 KiB relay chunks:
+	// https://github.com/XTLS/Xray-core/blob/5d8b20239ff6/common/buf/buffer.go#L11-L14
+	const max = 8 << 10
 	n := int64(maxFrameSize)
 	if n > max {
 		n = max
@@ -1492,7 +1494,7 @@ func (cs *clientStream) frameScratchBufferLen(maxFrameSize int) int {
 	if n < 1 {
 		return 1
 	}
-	return int(n) // doesn't truncate; max is 16K
+	return int(n) // doesn't truncate; max is 8K
 }
 
 // Seven bufPools manage different frame sizes. This helps to avoid scenarios where long-running
